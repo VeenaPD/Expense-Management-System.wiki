@@ -29,6 +29,12 @@ Clone this repo to your desktop and run `npm install` to install all the depende
 
 Run `ng serve` for a dev server. Navigate to `http://localhost:4200/`. The app will automatically reload if you change any of the source files.
 
+## Third party libraies
+
+* ng2-charts
+* ngx-bootstrap
+* ngx-datatable
+
 ## Module structure
 
 The image below shows module structure of the project
