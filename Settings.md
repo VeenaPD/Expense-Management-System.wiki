@@ -6,6 +6,99 @@ The user can update his total budget and add or remove expense categories in set
 ![Settings](https://github.com/VeenaPD/Expense-Management-System/blob/master/src/assets/images/settings.PNG)
 
 
+Data models used for settings component are Settings and ExpenseCategory 
+
+```
+export interface Settings {
+  budget: number;
+  updatedAt: Date;
+}
+export interface ExpenseCategory {
+  id: string;
+  name: string;
+  isDeleted: boolean;
+}
+```
+## Actions
+
+The actions that will dispatch changes to the store using the application state and reducers we just defined. Actions should be treated as events, and live close to where they are dispatched from. It’s also a good idea to include the name of the page that the action is being fired from when you declare the action type. onUpdateBudget() dispatch new UpdateBudgetAction
+
+```
+import { Action } from '@ngrx/store';
+
+export const UPDATE_BUDGET = '[SETTINGS] UPDATE_BUDGET';
+
+export class UpdateBudgetAction implements Action {
+  readonly type = UPDATE_BUDGET;
+  constructor(public payload: number) { }
+}
+export type SettingsActionType = UpdateBudgetAction;
+
+```
+
+Reducers always return the accumulation of the state (based on all previous and current actions).Therefore, they act as a reducer of state. Each time a redux reducer is called, the state is passed in with the action (state, action). This state is then reduced (or accumulated) based on the action, and then the next state is returned. This is one cycle of the classic fold or reduce function. The below is the settings.reducer.ts file.
+
+
+```
+import * as settingsActions from '../actions/settings.actions';
+import { Settings } from '../models/Settings';
+
+export interface SettingsState extends Settings{};
+
+const initialState: SettingsState = {
+  budget: 100,
+  updatedAt: new Date()
+}
+
+export function settingsReducer(state = initialState, action: settingsActions.SettingsActionType): SettingsState {
+  switch (action.type) {
+    case settingsActions.UPDATE_BUDGET: {
+      return {
+        ...state,
+        budget: action.payload,
+        updatedAt: new Date()
+      };
+    }
+    default: {
+      return state;
+    }
+  }
+
+}
+```
+The service file fetch data from server, here we are using store local storage
+settings.service.ts
+settings.selector.ts
+
+```
+import { Injectable } from '@angular/core';
+import { Store } from '@ngrx/store';
+
+import { UpdateBudgetAction } from '../actions/settings.actions';
+import { State } from '../reducers';
+import { getTotalBudgetSelector } from '../selectors/settings.selector';
+
+@Injectable({
+  providedIn: 'root'
+})
+export class SettingsService {
+
+  constructor(public store: Store<State>) { }
+  /**
+  Get total budget of user by getTotalBudgetSelector
+   */
+  getTotalBudget(){
+    return this.store.select(getTotalBudgetSelector)
+  }
+   /**
+  Update budget of user by dispatching updateBudgetAction
+  @param newBudget number
+   */
+  updateBudget(newBudget){
+    this.store.dispatch(new UpdateBudgetAction(newBudget));
+  }
+}
+```
 Bootstrap Form is used to take input from users as below in settings.component.html
 
 ```
@@ -138,99 +231,6 @@ export class SettingsComponent implements OnInit {
    */
   onRemoveExpenseCategory(id:string){
     this.expenseCatService.removeExpenseCategory(id);
-  }
-}
-```
-Data models used for settings component are Settings and ExpenseCategory 
-
-```
-export interface Settings {
-  budget: number;
-  updatedAt: Date;
-}
-export interface ExpenseCategory {
-  id: string;
-  name: string;
-  isDeleted: boolean;
-}
-```
-## Actions
-
-The actions that will dispatch changes to the store using the application state and reducers we just defined. Actions should be treated as events, and live close to where they are dispatched from. It’s also a good idea to include the name of the page that the action is being fired from when you declare the action type. onUpdateBudget() dispatch new UpdateBudgetAction
-
-```
-import { Action } from '@ngrx/store';
-
-export const UPDATE_BUDGET = '[SETTINGS] UPDATE_BUDGET';
-
-export class UpdateBudgetAction implements Action {
-  readonly type = UPDATE_BUDGET;
-  constructor(public payload: number) { }
-}
-export type SettingsActionType = UpdateBudgetAction;
-
-```
-
-Reducers always return the accumulation of the state (based on all previous and current actions).Therefore, they act as a reducer of state. Each time a redux reducer is called, the state is passed in with the action (state, action). This state is then reduced (or accumulated) based on the action, and then the next state is returned. This is one cycle of the classic fold or reduce function. The below is the settings.reducer.ts file.
-
-
-```
-import * as settingsActions from '../actions/settings.actions';
-import { Settings } from '../models/Settings';
-
-export interface SettingsState extends Settings{};
-
-const initialState: SettingsState = {
-  budget: 100,
-  updatedAt: new Date()
-}
-
-export function settingsReducer(state = initialState, action: settingsActions.SettingsActionType): SettingsState {
-  switch (action.type) {
-    case settingsActions.UPDATE_BUDGET: {
-      return {
-        ...state,
-        budget: action.payload,
-        updatedAt: new Date()
-      };
-    }
-    default: {
-      return state;
-    }
-  }
-
-}
-```
-The service file fetch data from server, here we are using store local storage
-settings.service.ts
-settings.selector.ts
-
-```
-import { Injectable } from '@angular/core';
-import { Store } from '@ngrx/store';
-
-import { UpdateBudgetAction } from '../actions/settings.actions';
-import { State } from '../reducers';
-import { getTotalBudgetSelector } from '../selectors/settings.selector';
-
-@Injectable({
-  providedIn: 'root'
-})
-export class SettingsService {
-
-  constructor(public store: Store<State>) { }
-  /**
-  Get total budget of user by getTotalBudgetSelector
-   */
-  getTotalBudget(){
-    return this.store.select(getTotalBudgetSelector)
-  }
-   /**
-  Update budget of user by dispatching updateBudgetAction
-  @param newBudget number
-   */
-  updateBudget(newBudget){
-    this.store.dispatch(new UpdateBudgetAction(newBudget));
   }
 }
 ```
