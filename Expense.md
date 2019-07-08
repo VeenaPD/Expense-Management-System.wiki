@@ -10,6 +10,169 @@ The image below is the screen shot of UI component when user needs to edit new e
 
 ![edit expense item](https://github.com/VeenaPD/Expense-Management-System/blob/master/src/assets/images/expenses-details-edit.PNG)
 
+Data Models used in expense-details component
+
+```
+import { ExpenseCategory } from './ExpenseCategory';
+
+export interface Expense {
+  id: string;
+  category: ExpenseCategory;
+  title: string;
+  amount: number;
+  date: Date;
+  isDeleted: boolean;
+}
+import { ExpenseCategory } from './ExpenseCategory';
+
+export interface ExpenseByCategory {
+  category: ExpenseCategory;
+  total: number;
+}
+```
+Actions expense-category.actions.ts
+```
+import { Action } from '@ngrx/store';
+import { ExpenseCategory } from '../models/ExpenseCategory';
+
+export const ADD_EXPENSE_CATEGORY = '[EXPENSE_CATEGORY] ADD_EXPENSE_CATEGORY';
+export const REMOVE_EXPENSE_CATEGORY = '[EXPENSE_CATEGORY] REMOVE_EXPENSE_CATEGORY';
+
+export class AddExpenseCategoryAction implements Action {
+  readonly type = ADD_EXPENSE_CATEGORY;
+  constructor(public payload: ExpenseCategory) { }
+}
+
+export class RemoveExpenseCategoryAction implements Action {
+  readonly type = REMOVE_EXPENSE_CATEGORY;
+  constructor(public payload: string) { }
+}
+export type ExpenseCategoryActionType =
+AddExpenseCategoryAction |
+RemoveExpenseCategoryAction;
+
+```
+Reducer expense-category.reducer.ts
+
+```
+import { createEntityAdapter, EntityState, Update } from '@ngrx/entity';
+
+import * as expenseCategoryActions from '../actions/expense-category.actions';
+import { ExpenseCategory } from '../models/ExpenseCategory';
+
+export interface ExpenseCategoryState extends EntityState<ExpenseCategory> {};
+
+export const expenseCategoryAdapter = createEntityAdapter<ExpenseCategory> ({
+  selectId: (e) => {
+    return e.id
+  }
+})
+const initialState: ExpenseCategoryState = expenseCategoryAdapter.getInitialState({});
+
+export function expenseCategoryReducer(state = initialState, action: expenseCategoryActions.ExpenseCategoryActionType): ExpenseCategoryState {
+  switch(action.type){
+    case expenseCategoryActions.ADD_EXPENSE_CATEGORY: {
+      return expenseCategoryAdapter.addOne(action.payload, {...state})
+    }
+    case expenseCategoryActions.REMOVE_EXPENSE_CATEGORY: {
+      let cat = state.entities[action.payload];
+      let update: Update<ExpenseCategory> = {
+        id: action.payload,
+        changes: {isDeleted:!cat.isDeleted }
+      }
+      return expenseCategoryAdapter.updateOne(update,{...state})
+    }
+    default: {
+      return state;
+    }
+  }
+}
+```
+Selector expense-category.selector.ts
+
+```
+import { createSelector } from '@ngrx/store';
+
+import { State } from '../reducers';
+import { expenseCategoryAdapter } from '../reducers/expense-category.reducer';
+/**
+ * 
+ * @param s State
+ */
+export const expenseCategorySelector = (s: State) => s.expenseCategories;
+
+
+export const selectAllExpenseCategorySelector = createSelector(expenseCategorySelector,expenseCategoryAdapter.getSelectors().selectAll);
+
+export const getAllExpenseCategoriesNotDeleted = createSelector(
+  selectAllExpenseCategorySelector,
+  categories => {
+    return categories.filter(e => !e.isDeleted);
+  }
+);
+export const getExpenseCategoryById = (id:string) => createSelector(expenseCategorySelector,state => state.entities[id]);
+```
+Service used expense-category.service.ts
+
+```
+import { v4 } from 'uuid';
+
+import { Injectable } from '@angular/core';
+import { Store } from '@ngrx/store';
+
+import {
+    AddExpenseCategoryAction, RemoveExpenseCategoryAction
+} from '../actions/expense-category.actions';
+import { ExpenseCategory } from '../models/ExpenseCategory';
+import { State } from '../reducers';
+import { getAllExpenseCategoriesNotDeleted, selectAllExpenseCategorySelector, getExpenseCategoryById } from '../selectors/expense-category.selector';
+
+@Injectable({
+  providedIn: 'root'
+})
+export class ExpenseCategoryService {
+
+  constructor(public store: Store<State>) { }
+  /**
+   * Add new expense category, by dispatching AddExpenseCategoryAction
+   * @param name expenseCategoryName  
+   */
+  addExpenseCategory(name){
+    let category: ExpenseCategory = {
+      name,
+      isDeleted: false,
+      id: v4()
+    }
+    this.store.dispatch(new AddExpenseCategoryAction(category));
+  }
+  /**
+   * Remove expense category, by dispatching RemoveExpenseCategoryAction
+   * @param id expenseCategoryId 
+   */
+  removeExpenseCategory(id) {
+    this.store.dispatch(new RemoveExpenseCategoryAction(id));
+  }
+  /**
+   * Get all expense categories, by using selector selectAllExpenseCategorySelector
+   */
+  getAllExpenseCategories(){
+    return this.store.select(selectAllExpenseCategorySelector);
+  }
+  /**
+   * Get all expense categories not deleted by user, using selector getAllExpenseCategoriesNotDeleted
+   */
+  getAllExpenseCategoriesNotDeleted(){
+    return this.store.select(getAllExpenseCategoriesNotDeleted);
+  }
+   /**
+   * fetch expense category by id, using selector getExpenseCategoryById 
+   * @param id expenseCategoryId
+   */
+  getExpenseCategoryById(id:string){
+    return this.store.select(getExpenseCategoryById(id))
+  }
+}
+```
 expense-details.component.html
 
 ```
@@ -266,167 +429,5 @@ export class ExpenseDetailsComponent implements OnInit {
   }
 }
 ```
-Models used in expense-details component
 
-```
-import { ExpenseCategory } from './ExpenseCategory';
-
-export interface Expense {
-  id: string;
-  category: ExpenseCategory;
-  title: string;
-  amount: number;
-  date: Date;
-  isDeleted: boolean;
-}
-import { ExpenseCategory } from './ExpenseCategory';
-
-export interface ExpenseByCategory {
-  category: ExpenseCategory;
-  total: number;
-}
-```
-Actions expense-category.actions.ts
-```
-import { Action } from '@ngrx/store';
-import { ExpenseCategory } from '../models/ExpenseCategory';
-
-export const ADD_EXPENSE_CATEGORY = '[EXPENSE_CATEGORY] ADD_EXPENSE_CATEGORY';
-export const REMOVE_EXPENSE_CATEGORY = '[EXPENSE_CATEGORY] REMOVE_EXPENSE_CATEGORY';
-
-export class AddExpenseCategoryAction implements Action {
-  readonly type = ADD_EXPENSE_CATEGORY;
-  constructor(public payload: ExpenseCategory) { }
-}
-
-export class RemoveExpenseCategoryAction implements Action {
-  readonly type = REMOVE_EXPENSE_CATEGORY;
-  constructor(public payload: string) { }
-}
-export type ExpenseCategoryActionType =
-AddExpenseCategoryAction |
-RemoveExpenseCategoryAction;
-
-```
-Reducer expense-category.reducer.ts
-
-```
-import { createEntityAdapter, EntityState, Update } from '@ngrx/entity';
-
-import * as expenseCategoryActions from '../actions/expense-category.actions';
-import { ExpenseCategory } from '../models/ExpenseCategory';
-
-export interface ExpenseCategoryState extends EntityState<ExpenseCategory> {};
-
-export const expenseCategoryAdapter = createEntityAdapter<ExpenseCategory> ({
-  selectId: (e) => {
-    return e.id
-  }
-})
-const initialState: ExpenseCategoryState = expenseCategoryAdapter.getInitialState({});
-
-export function expenseCategoryReducer(state = initialState, action: expenseCategoryActions.ExpenseCategoryActionType): ExpenseCategoryState {
-  switch(action.type){
-    case expenseCategoryActions.ADD_EXPENSE_CATEGORY: {
-      return expenseCategoryAdapter.addOne(action.payload, {...state})
-    }
-    case expenseCategoryActions.REMOVE_EXPENSE_CATEGORY: {
-      let cat = state.entities[action.payload];
-      let update: Update<ExpenseCategory> = {
-        id: action.payload,
-        changes: {isDeleted:!cat.isDeleted }
-      }
-      return expenseCategoryAdapter.updateOne(update,{...state})
-    }
-    default: {
-      return state;
-    }
-  }
-}
-```
-Selector expense-category.selector.ts
-
-```
-import { createSelector } from '@ngrx/store';
-
-import { State } from '../reducers';
-import { expenseCategoryAdapter } from '../reducers/expense-category.reducer';
-/**
- * 
- * @param s State
- */
-export const expenseCategorySelector = (s: State) => s.expenseCategories;
-
-
-export const selectAllExpenseCategorySelector = createSelector(expenseCategorySelector,expenseCategoryAdapter.getSelectors().selectAll);
-
-export const getAllExpenseCategoriesNotDeleted = createSelector(
-  selectAllExpenseCategorySelector,
-  categories => {
-    return categories.filter(e => !e.isDeleted);
-  }
-);
-export const getExpenseCategoryById = (id:string) => createSelector(expenseCategorySelector,state => state.entities[id]);
-```
-Service used expense-category.service.ts
-
-```
-import { v4 } from 'uuid';
-
-import { Injectable } from '@angular/core';
-import { Store } from '@ngrx/store';
-
-import {
-    AddExpenseCategoryAction, RemoveExpenseCategoryAction
-} from '../actions/expense-category.actions';
-import { ExpenseCategory } from '../models/ExpenseCategory';
-import { State } from '../reducers';
-import { getAllExpenseCategoriesNotDeleted, selectAllExpenseCategorySelector, getExpenseCategoryById } from '../selectors/expense-category.selector';
-
-@Injectable({
-  providedIn: 'root'
-})
-export class ExpenseCategoryService {
-
-  constructor(public store: Store<State>) { }
-  /**
-   * Add new expense category, by dispatching AddExpenseCategoryAction
-   * @param name expenseCategoryName  
-   */
-  addExpenseCategory(name){
-    let category: ExpenseCategory = {
-      name,
-      isDeleted: false,
-      id: v4()
-    }
-    this.store.dispatch(new AddExpenseCategoryAction(category));
-  }
-  /**
-   * Remove expense category, by dispatching RemoveExpenseCategoryAction
-   * @param id expenseCategoryId 
-   */
-  removeExpenseCategory(id) {
-    this.store.dispatch(new RemoveExpenseCategoryAction(id));
-  }
-  /**
-   * Get all expense categories, by using selector selectAllExpenseCategorySelector
-   */
-  getAllExpenseCategories(){
-    return this.store.select(selectAllExpenseCategorySelector);
-  }
-  /**
-   * Get all expense categories not deleted by user, using selector getAllExpenseCategoriesNotDeleted
-   */
-  getAllExpenseCategoriesNotDeleted(){
-    return this.store.select(getAllExpenseCategoriesNotDeleted);
-  }
-   /**
-   * fetch expense category by id, using selector getExpenseCategoryById 
-   * @param id expenseCategoryId
-   */
-  getExpenseCategoryById(id:string){
-    return this.store.select(getExpenseCategoryById(id))
-  }
-}
-```
 
